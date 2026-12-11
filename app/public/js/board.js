@@ -119,7 +119,7 @@ export function renderBoard(container, { tiles, room = null, dice = null, compac
     center.innerHTML = `
       <div class="pot-label">Forge Fair</div>
       <div class="pot">16</div>
-      <div class="turn">tiles · 2–4 seats · one provable payout</div>`;
+      <div class="turn">tiles · 2–4 seats · one shared pot</div>`;
   }
 
   container.append(center);

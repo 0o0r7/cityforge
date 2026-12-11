@@ -4,8 +4,11 @@
 *.pem
 *.key
 *token*
+!app/public/css/tokens.css
 credentials*
 node_modules/
+app/dist/
+app/.wrangler/
 .DS_Store
 
 # Third-party evidence captured during the audit: kept outside this repository, never committed.

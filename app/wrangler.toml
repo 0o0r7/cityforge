@@ -1,0 +1,15 @@
+name = "forge-fair-rooms"
+main = "worker/src/index.js"
+compatibility_date = "2026-12-08"
+workers_dev = true
+
+[vars]
+FRONTEND_ORIGIN = "https://forge-fair.pages.dev"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "GameRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom"]

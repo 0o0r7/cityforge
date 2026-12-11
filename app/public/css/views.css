@@ -1,4 +1,4 @@
-/* Page-level compositions: hero, guide, proof, watch. */
+/* Page-level compositions: hero, lobby, watch and guide. */
 
 /* ---------- home ---------- */
 
@@ -219,6 +219,52 @@
   border-radius: var(--r-lg);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 45%), var(--surface);
   box-shadow: var(--shadow-1);
+}
+
+.field-label {
+  display: grid;
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.field-label input,
+.field-label select {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 450;
+}
+
+.field-label input:focus,
+.field-label select:focus {
+  outline: 2px solid rgba(255, 159, 69, 0.45);
+  outline-offset: 1px;
+}
+
+.seat-list {
+  display: grid;
+  gap: 10px;
+}
+
+.seat-list .seat-input {
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+}
+
+.seat-list .seat-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .seat-inputs {
@@ -487,89 +533,6 @@ details.faq p {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
-}
-
-/* ---------- proof ---------- */
-
-.layers {
-  display: grid;
-  gap: 12px;
-  counter-reset: layer;
-}
-
-.layer {
-  display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
-  gap: 16px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--surface);
-}
-
-.layer .badge-n {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: var(--surface-3);
-  color: var(--ember);
-  font-weight: 800;
-  font-size: 15px;
-}
-
-.layer h3 {
-  margin-bottom: 5px;
-}
-
-.layer p {
-  color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.6;
-}
-
-.signal-list {
-  display: grid;
-  gap: 6px;
-}
-
-.signal {
-  display: grid;
-  grid-template-columns: 130px minmax(0, 1fr);
-  gap: 12px;
-  padding: 8px 10px;
-  border-radius: var(--r-xs);
-  background: var(--surface-2);
-  font-size: 12.5px;
-}
-
-.signal span {
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 11px;
-}
-
-.signal b {
-  font-weight: 600;
-  color: var(--ink-2);
-}
-
-.note {
-  display: grid;
-  gap: 8px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-left: 2px solid var(--ember);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.note strong {
-  color: var(--ink-2);
 }
 
 /* ---------- home: mechanics ---------- */

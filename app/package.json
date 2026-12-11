@@ -1,16 +1,21 @@
 {
   "name": "forge-fair",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "start": "node src/server.js",
-    "test": "node --test-force-exit --test test/*.test.js"
+    "build": "node scripts/build.mjs",
+    "dev:worker": "wrangler dev --config wrangler.toml --ip 127.0.0.1 --port 8787",
+    "dev:front": "python3 -m http.server 8788 --bind 127.0.0.1 --directory dist",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   },
   "dependencies": {
-    "snarkjs": "0.7.4"
+    "three": "^0.187.0"
   }
 }

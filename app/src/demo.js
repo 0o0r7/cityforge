@@ -1,25 +1,17 @@
-// Bot match: a real room played by a deterministic strategy, frame by frame.
-//
-// This is not a simulation of a game — it is a game. The room it produces settles
-// through the same endpoint as a human match, so the proof at the end is the proof of
-// exactly these actions. The seed stays on the server until settlement, so watching the
-// bot cannot reveal a roll in advance.
+// Local bot match: the same game engine, played in the browser for demonstration.
 
 import { TILES } from './engine/board.js';
 import { apply } from './engine/game.js';
 
-// Keep this much after a purchase; a bot that buys itself to zero loses to rent.
 const BUFFER = 200;
 const MAX_STEPS = 600;
-
 const fallback = (id) => String(id).toUpperCase();
 
 function nextAction(state) {
   if (state.pendingBuy) {
     const player = state.players.find((p) => p.id === state.pendingBuy.playerId);
     const tile = TILES[state.pendingBuy.tileId];
-    const affordable = player.balance - tile.price >= BUFFER;
-    return { type: affordable ? 'buy' : 'skip', playerId: player.id };
+    return { type: player.balance - tile.price >= BUFFER ? 'buy' : 'skip', playerId: player.id };
   }
   return { type: 'roll', playerId: state.players[state.turn].id };
 }
@@ -32,17 +24,15 @@ function snapshot(state) {
     turn: state.turn,
     round: state.round,
     status: state.status,
+    pendingBuy: state.pendingBuy ? { ...state.pendingBuy } : null,
   };
 }
 
-/** One sentence per action, read from what actually changed. */
 function narrate(before, after, action, name) {
   const actor = after.players.find((p) => p.id === action.playerId);
   const prev = before.players.find((p) => p.id === action.playerId);
   const who = name(action.playerId);
-
   if (action.type === 'join') return `${who} buys in for 200.`;
-
   if (action.type === 'roll') {
     const entry = [...after.log].reverse().find((e) => e.type === 'roll' || e.type === 'held');
     if (!entry || entry.type === 'held') return `${who} sits the turn out in the Hold.`;
@@ -61,22 +51,19 @@ function narrate(before, after, action, name) {
     if (tile.kind === 'jail') return `${base} Held for a turn.`;
     return base;
   }
-
   if (action.type === 'buy') {
     const entry = [...after.log].reverse().find((e) => e.type === 'buy');
     return `${who} buys ${TILES[entry.tileId].name} for ${entry.price}.`;
   }
-
   if (action.type === 'skip') {
     const tile = before.pendingBuy ? TILES[before.pendingBuy.tileId] : null;
     return `${who} passes on ${tile ? tile.name : 'the deed'}.`;
   }
-
   return `${who} ${action.type}.`;
 }
 
-/** Plays `room` to the end in place and returns the frames a spectator can replay. */
-export function runBot(room, names = []) {
+/** Play an already-joined room to the end and return replayable narration frames. */
+export async function runBot(room, names = []) {
   const name = (id) => {
     const index = room.playerIds.indexOf(id);
     const custom = index >= 0 ? names[index] : null;
@@ -84,18 +71,15 @@ export function runBot(room, names = []) {
   };
   const frames = [];
   let guard = 0;
-
   while (room.state.status !== 'settled' && guard < MAX_STEPS) {
     guard += 1;
     const action = nextAction(room.state);
     const before = structuredClone(room.state);
-    const after = apply(room.state, action, room.seed);
+    const after = await apply(room.state, action, room.seed);
     room.state = after;
     room.actions.push(action);
-
     const entry = [...after.log].reverse().find((e) => e.type === 'roll');
     const rolled = action.type === 'roll' && entry && entry.playerId === action.playerId;
-
     frames.push({
       n: frames.length + 1,
       action: action.type,
@@ -105,7 +89,5 @@ export function runBot(room, names = []) {
       state: snapshot(after),
     });
   }
-
-  room.seen = Date.now();
   return { frames };
 }

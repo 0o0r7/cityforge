@@ -1,28 +1,26 @@
-// Thin JSON client. Every rule lives on the server; this file only moves bytes.
+import { API_BASE } from './config.js';
 
 export async function api(path, options = {}) {
-  const response = await fetch(path, {
-    headers: { 'content-type': 'application/json' },
-    ...options,
-  });
+  const headers = new Headers(options.headers || {});
+  if (options.body !== undefined && !headers.has('content-type')) headers.set('content-type', 'application/json');
+  const response = await fetch(new URL(path, API_BASE), { ...options, headers });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
   return data;
 }
 
-export const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body ?? {}) });
+export const post = (path, body, options = {}) => api(path, {
+  ...options,
+  method: 'POST',
+  body: JSON.stringify(body ?? {}),
+});
 
-let boardCache = null;
-
-/** The 16 tiles never change, so fetch them once per page load. */
 export async function board() {
-  if (!boardCache) boardCache = await api('/api/board');
-  return boardCache;
+  return api('/api/board');
 }
 
-let circuitCache = null;
-
-export async function circuit() {
-  if (!circuitCache) circuitCache = await api('/api/circuit');
-  return circuitCache;
+export function roomSocket(roomId, token = '') {
+  const url = new URL(`/api/rooms/${roomId}/socket`, API_BASE);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  return token ? new WebSocket(url, [`seat.${token}`]) : new WebSocket(url);
 }

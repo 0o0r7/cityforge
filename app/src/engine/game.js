@@ -1,9 +1,4 @@
-// Deterministic game engine.
-//
-// State holds no seed: only its commitment. Every transition is a pure function of
-// (state, action, seed), so anyone holding the revealed seed can replay the whole
-// game and recompute the payout vector. That replay is layer 1 of the proof; the
-// circuit is layer 2.
+// Deterministic game rules shared by the browser and the authoritative room object.
 
 import { BOARD_SIZE, TILES } from './board.js';
 import { rollDice, seedCommitment } from './dice.js';
@@ -12,29 +7,39 @@ export const START_BALANCE = 1000;
 export const STAKE = 200;
 export const MAX_ROUNDS = 24;
 
-export function createGame({ seed, players }) {
-  return {
-    seedCommitment: seedCommitment(seed),
-    players: players.map((id) => ({
-      id,
+export async function createGame({ seed, players }) {
+  if (!Array.isArray(players) || players.length < 2 || players.length > 4) {
+    throw new Error('a game needs two to four seats');
+  }
+  const seats = players.map((entry, index) => {
+    const player = typeof entry === 'object' ? entry : { id: entry };
+    return {
+      id: String(player.id ?? `p${index + 1}`),
+      name: String(player.name ?? ''),
+      kind: player.kind === 'agent' ? 'agent' : 'human',
+      skillLevel: player.kind === 'agent' ? String(player.skillLevel ?? 'amateur') : null,
       balance: START_BALANCE,
       pos: 0,
       jailed: false,
       out: false,
       staked: false,
-    })),
+    };
+  });
+  return {
+    seedCommitment: await seedCommitment(seed),
+    players: seats,
     owners: {},
     pot: 0,
     turn: 0,
     round: 1,
     diceIndex: 0,
     pendingBuy: null,
-    status: 'open',
+    status: 'lobby',
     log: [],
   };
 }
 
-export function apply(state, action, seed) {
+export async function apply(state, action, seed) {
   const next = structuredClone(state);
   switch (action.type) {
     case 'join':
@@ -44,14 +49,14 @@ export function apply(state, action, seed) {
     case 'buy':
       return applyBuy(next, action);
     case 'skip':
-      return applySkip(next);
+      return applySkip(next, action);
     default:
       throw new Error(`unknown action: ${action.type}`);
   }
 }
 
 function applyJoin(state, action) {
-  if (state.status !== 'open') throw new Error('joining is closed');
+  if (state.status !== 'lobby') throw new Error('joining is closed');
   const player = state.players.find((p) => p.id === action.playerId);
   if (!player) throw new Error('unknown player');
   if (player.staked) throw new Error('already joined');
@@ -63,10 +68,11 @@ function applyJoin(state, action) {
   return state;
 }
 
-function applyRoll(state, action, seed) {
+async function applyRoll(state, action, seed) {
   if (state.status !== 'active') throw new Error('game is not active');
   if (state.pendingBuy) throw new Error('a purchase decision is pending');
   const player = state.players[state.turn];
+  if (action.playerId !== player.id) throw new Error('not your turn');
 
   if (player.jailed) {
     player.jailed = false;
@@ -76,7 +82,7 @@ function applyRoll(state, action, seed) {
     return state;
   }
 
-  const [a, b] = rollDice(seed, state.diceIndex);
+  const [a, b] = await rollDice(seed, state.diceIndex);
   state.diceIndex += 1;
   player.pos = (player.pos + a + b) % BOARD_SIZE;
   const tile = TILES[player.pos];
@@ -113,9 +119,10 @@ function applyRoll(state, action, seed) {
   return state;
 }
 
-function applyBuy(state) {
+function applyBuy(state, action) {
   const pending = state.pendingBuy;
   if (!pending) throw new Error('nothing to buy');
+  if (action.playerId !== pending.playerId) throw new Error('not your purchase decision');
   const player = state.players.find((p) => p.id === pending.playerId);
   const tile = TILES[pending.tileId];
   if (player.balance < tile.price) throw new Error('insufficient balance');
@@ -129,10 +136,11 @@ function applyBuy(state) {
   return state;
 }
 
-function applySkip(state) {
+function applySkip(state, action) {
   if (!state.pendingBuy) throw new Error('nothing to skip');
+  if (action.playerId !== state.pendingBuy.playerId) throw new Error('not your purchase decision');
   state.pendingBuy = null;
-  state.log.push({ type: 'skip', playerId: state.players[state.turn].id });
+  state.log.push({ type: 'skip', playerId: action.playerId });
   advance(state);
   checkEnd(state);
   return state;
@@ -168,11 +176,7 @@ function checkEnd(state) {
   }
 }
 
-/**
- * The payout vector. `balances` is read before distribution, so the winner is the true
- * argmax of committed balances — exactly what the circuit checks. Ties are permitted:
- * the circuit asserts `>=`, so a tied leader is still a valid winner.
- */
+/** A score result only: credits are not money and no payment is sent. */
 export function settle(state) {
   const balances = state.players.map((p) => p.balance);
   let winnerIdx = 0;
@@ -181,12 +185,12 @@ export function settle(state) {
   }
   const payouts = balances.map(() => 0);
   payouts[winnerIdx] = state.pot;
-  return { pot: state.pot, balances, payouts, winnerIdx, cap: state.pot };
+  return { pot: state.pot, balances, payouts, winnerIdx };
 }
 
-/** Replay from the revealed seed — the check any stranger can run. */
-export function replay(seed, playerIds, actions) {
-  let state = createGame({ seed, players: playerIds });
-  for (const action of actions) state = apply(state, action, seed);
+/** Replay from the revealed seed and event log. */
+export async function replay(seed, playerIds, actions) {
+  let state = await createGame({ seed, players: playerIds });
+  for (const action of actions) state = await apply(state, action, seed);
   return state;
 }

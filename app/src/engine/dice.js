@@ -1,27 +1,28 @@
-// Committed-seed dice.
-//
-// The operator publishes sha256(seed) when the room is created, so a roll cannot be
-// re-rolled after the board is visible. Rejection sampling keeps the six outcomes
-// uniform: 252 is the largest multiple of 6 that fits in a byte, so bytes 252..255
-// are discarded instead of folded in with a modulo.
+// Deterministic dice derived from a secret seed using the Web Crypto API.
+// This module runs unchanged in modern browsers, Node.js, and Cloudflare Workers.
 
-import { createHash } from 'node:crypto';
+const encoder = new TextEncoder();
 
-export function seedCommitment(seed) {
-  return createHash('sha256').update(String(seed)).digest('hex');
+async function sha256Bytes(value) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(String(value))));
 }
 
-function fairDie(seed, index, dieIndex) {
+const hex = (bytes) => [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+
+export async function seedCommitment(seed) {
+  return hex(await sha256Bytes(seed));
+}
+
+async function fairDie(seed, index, dieIndex) {
   for (let attempt = 0; attempt < 256; attempt += 1) {
-    const byte = createHash('sha256')
-      .update(`${seed}:${index}:${dieIndex}:${attempt}`)
-      .digest()[0];
+    const [byte] = await sha256Bytes(`${seed}:${index}:${dieIndex}:${attempt}`);
+    // Reject the four values above 251 so every face has the same number of preimages.
     if (byte < 252) return (byte % 6) + 1;
   }
   throw new Error('dice stream exhausted');
 }
 
-/** Returns the [die, die] pair for the n-th roll of this seed. Deterministic and replayable. */
-export function rollDice(seed, index) {
-  return [fairDie(seed, index, 0), fairDie(seed, index, 1)];
+/** Returns the [die, die] pair for the n-th roll of this seed. */
+export async function rollDice(seed, index) {
+  return Promise.all([fairDie(seed, index, 0), fairDie(seed, index, 1)]);
 }
