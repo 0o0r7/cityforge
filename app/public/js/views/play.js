@@ -2,7 +2,6 @@
 
 import { api, post, roomSocket } from '../api.js';
 import { renderBoard } from '../board.js';
-import { mountThreeBoard } from '../three-board.js';
 import { verifyDiceLog } from '../../../src/engine/verify.js';
 import { sfx } from '../sound.js';
 import { esc, money, seatColor, toast } from '../ui.js';
@@ -348,48 +347,16 @@ function table(ctx) {
   node.innerHTML = `
     <div class="table"><div class="table-main">
       <div class="table-bar"><div class="meta"><div class="stat"><span>Round</span><b data-round>—</b></div><div class="stat"><span>Pot</span><b data-pot>—</b></div><div class="stat"><span>To move</span><b data-turn>—</b></div></div><div class="row"><span class="room-code">room <span data-room>${esc(room.id.slice(0, 8))}</span></span><button class="btn ghost sm" type="button" data-copy>Copy invite</button><span class="badge ember" data-connection>${esc(connection)}</span></div></div>
-      <div class="board-wrap board-wrap-3d" data-board-wrap>
-        <div class="world-toolbar"><span class="world-brand"><i aria-hidden="true"></i> City exchange · live table</span><div class="world-controls" data-world-controls hidden><button class="world-control" type="button" data-orbit-left aria-label="Rotate board left" title="Rotate left">↶</button><button class="world-control world-mode" type="button" data-board-mode aria-pressed="false" title="Switch to the 2D board">2D</button><button class="world-control" type="button" data-camera-reset aria-label="Reset camera" title="Reset camera">⌖</button><button class="world-control" type="button" data-orbit-right aria-label="Rotate board right" title="Rotate right">↷</button></div></div>
-        <div class="world-stage"><div class="world-board" data-world-board tabindex="0" role="img" aria-label="Interactive 3D view of the sixteen-tile game board. Drag to rotate; use the board view button for the accessible 2D board."></div><div class="world-corner"><span data-world-room>TABLE · —</span><span data-world-sync>SYNC · CONNECTING</span></div><div class="world-inspector" data-world-inspector aria-live="polite">Sixteen districts · select a tile to inspect</div></div>
-        <div class="board board-fallback" data-board role="grid" aria-label="Accessible 2D game board"></div>
-      </div><div class="action-panel" data-actions></div><div data-settle></div>
+      <div class="board-wrap"><div class="board" data-board role="grid" aria-label="Accessible 2D game board"></div></div>
+      <div class="action-panel" data-actions></div><div data-settle></div>
     </div><aside class="rail"><div class="panel stack"><div class="row" style="justify-content:space-between"><span class="eyebrow">Seats</span><span class="mono" data-status></span></div><ul class="seats" data-seats></ul></div><div class="feed"><div class="feed-head"><span>Table feed</span><span data-feed-count></span></div><ol class="feed-list" data-feed></ol></div><p class="faint">No real-money play. The server coordinates this room; it is not independently verified.</p><a class="btn quiet sm" href="#/play?new=1">Create another room</a></aside></div>`;
 
   const boardEl = node.querySelector('[data-board]');
-  const boardWrap = node.querySelector('[data-board-wrap]');
-  const worldRoot = node.querySelector('[data-world-board]');
-  const worldControls = node.querySelector('[data-world-controls]');
-  const worldMode = node.querySelector('[data-board-mode]');
-  const worldInspector = node.querySelector('[data-world-inspector]');
-  const worldStatus = document.createElement('p');
-  worldStatus.className = 'world-status';
-  worldStatus.setAttribute('role', 'status');
-  worldStatus.setAttribute('aria-live', 'polite');
-  worldStatus.hidden = true;
-  worldRoot.closest('.world-stage').before(worldStatus);
-  const worldRoom = node.querySelector('[data-world-room]');
-  const worldSync = node.querySelector('[data-world-sync]');
   const seatsEl = node.querySelector('[data-seats]');
   const actionsEl = node.querySelector('[data-actions]');
   const feedEl = node.querySelector('[data-feed]');
   const settleEl = node.querySelector('[data-settle]');
   const ownToken = identity?.token || '';
-  let worldBoard = null;
-  let viewAlive = true;
-
-  function showWebGLFallback() {
-    boardWrap.classList.add('webgl-context-lost');
-    worldControls.hidden = true;
-    worldStatus.textContent = 'The 3D view lost its graphics context. The accessible 2D board is shown while the browser attempts to restore 3D.';
-    worldStatus.hidden = false;
-  }
-
-  function showWebGLRestored() {
-    boardWrap.classList.remove('webgl-context-lost');
-    worldControls.hidden = false;
-    worldStatus.textContent = 'The 3D board has been restored.';
-    worldStatus.hidden = false;
-  }
 
   function paint() {
     if (!room) return;
@@ -404,10 +371,6 @@ function table(ctx) {
     copyButton.textContent = room.players.some((player) => player.kind === 'agent') ? 'Copy table link' : 'Copy invite';
     const names = room.players.map((player, index) => player.name || `Seat ${index + 1}`);
     renderBoard(boardEl, { tiles: ctx.tiles, room, names, dice: lastDice });
-    worldRoom.textContent = `TABLE · ${room.id.slice(0, 8).toUpperCase()}`;
-    worldSync.textContent = `SYNC · ${connection.toUpperCase()}`;
-    worldSync.dataset.state = connection;
-    worldBoard?.update(room, lastDice);
     seatsEl.innerHTML = room.players.map((player, index) => {
       const active = index === room.turn && room.status === 'active';
       return `<li class="seat ${active ? 'active' : ''} ${player.out ? 'out' : ''}" style="--seat:${seatColor(index)}"><span class="seat-dot" aria-hidden="true"></span><span class="seat-name"><strong>${esc(playerLabel(player, index))}${player.id === identity?.playerId ? ' (you)' : ''}</strong><span class="bar"><i style="width:${Math.min(100, Math.round(player.balance / 20))}%"></i></span></span><span class="seat-balance">${money(player.balance)}<small>${player.out ? 'out' : 'credits'}</small></span></li>`;
@@ -480,15 +443,6 @@ function table(ctx) {
     if (button.dataset.copy !== undefined) copyInvite(room.id);
     if (button.dataset.action) act(button.dataset.action);
     if (button.dataset.verify !== undefined) verifyDice();
-    if (button.dataset.orbitLeft !== undefined) worldBoard?.rotate(-1);
-    if (button.dataset.orbitRight !== undefined) worldBoard?.rotate(1);
-    if (button.dataset.cameraReset !== undefined) worldBoard?.resetCamera();
-    if (button.dataset.boardMode !== undefined) {
-      const showLegacy = boardWrap.classList.toggle('show-legacy');
-      button.textContent = showLegacy ? '3D' : '2D';
-      button.setAttribute('aria-pressed', String(showLegacy));
-      button.title = showLegacy ? 'Switch to the 3D board' : 'Switch to the 2D board';
-    }
   });
   const onKey = (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.target.closest('input, textarea, select, [contenteditable]')) return;
@@ -499,37 +453,6 @@ function table(ctx) {
   };
   document.addEventListener('keydown', onKey);
   ctx.onCleanup(() => document.removeEventListener('keydown', onKey));
-  ctx.onCleanup(() => {
-    viewAlive = false;
-    worldBoard?.dispose();
-  });
-  requestAnimationFrame(() => {
-    if (!viewAlive || !node.isConnected) return;
-    mountThreeBoard(worldRoot, ctx.tiles, {
-      onContextLost: showWebGLFallback,
-      onContextRestored: showWebGLRestored,
-      onSelect: (tile) => {
-        const detail = tile.kind === 'property'
-          ? `District ${tile.tier} · ${tile.price} to claim · ${tile.rent} rent`
-          : tile.kind === 'tax' ? `City levy · pay ${tile.amount}`
-            : tile.kind === 'jail' ? 'Hold · miss one turn'
-              : tile.kind === 'start' ? 'Start · the city begins here'
-                : 'Rest · a quiet tile';
-        worldInspector.textContent = `${tile.name} · ${detail}`;
-      },
-    }).then((visual) => {
-      if (!visual) return;
-      if (!viewAlive || !node.isConnected) {
-        visual.dispose();
-        return;
-      }
-      worldBoard = visual;
-      boardWrap.classList.add('has-world-3d');
-      worldControls.hidden = false;
-      if (worldBoard.contextLost) showWebGLFallback();
-      worldBoard.update(room, lastDice);
-    });
-  });
   startSocket(ctx, room.id, ownToken);
   paint();
   return node;

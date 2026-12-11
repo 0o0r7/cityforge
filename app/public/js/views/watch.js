@@ -3,7 +3,6 @@
 import { runBot } from '../../../src/demo.js';
 import { apply, createGame, settle } from '../../../src/engine/game.js';
 import { renderBoard } from '../board.js';
-import { mountThreeBoard } from '../three-board.js';
 import { sfx } from '../sound.js';
 import { esc, money, seatColor, seatName, toast } from '../ui.js';
 
@@ -52,37 +51,10 @@ function intro(ctx) {
 function player(ctx) {
   const { tiles } = ctx;
   const node = document.createElement('div');
-  node.innerHTML = `<div class="watch"><div class="table-main"><div class="table-bar"><div class="meta"><div class="stat"><span>Round</span><b data-round>—</b></div><div class="stat"><span>Pot</span><b data-pot>—</b></div><div class="stat"><span>To move</span><b data-turn>—</b></div></div><span class="badge ember">local bot demo</span></div><div class="board-wrap board-wrap-3d" data-board-wrap><div class="world-toolbar"><span class="world-brand"><i aria-hidden="true"></i> City exchange · demo replay</span><div class="world-controls" data-world-controls hidden><button class="world-control" type="button" data-orbit-left aria-label="Rotate board left" title="Rotate left">↶</button><button class="world-control world-mode" type="button" data-board-mode aria-pressed="false" title="Switch to the 2D board">2D</button><button class="world-control" type="button" data-camera-reset aria-label="Reset camera" title="Reset camera">⌖</button><button class="world-control" type="button" data-orbit-right aria-label="Rotate board right" title="Rotate right">↷</button></div></div><div class="world-stage"><div class="world-board" data-world-board tabindex="0" role="img" aria-label="Interactive 3D view of the sixteen-tile bot match board. Drag to rotate; use the board view button for the accessible 2D board."></div><div class="world-corner"><span data-world-room>LOCAL · DEMO</span><span data-world-sync>SYNC · LOCAL</span></div><div class="world-inspector" data-world-inspector aria-live="polite">Sixteen districts · select a tile to inspect</div></div><div class="board board-fallback compact" data-board role="grid" aria-label="Accessible 2D bot match board"></div></div><div class="watch-controls"><button class="btn primary sm" type="button" data-toggle>Pause</button><button class="btn ghost sm" type="button" data-step>Step</button><button class="btn quiet sm" type="button" data-restart>Restart</button><div class="segmented" role="group" aria-label="Playback speed">${[1,2,4].map((s) => `<button type="button" data-speed="${s}" aria-pressed="${s === demo.speed}">${s}×</button>`).join('')}</div><span class="spacer"></span><span class="mono" data-count>0 / 0</span><div class="progress"><i data-progress style="width:0%"></i></div></div><div data-settle></div></div><aside class="rail"><div class="narration"><div class="row" style="justify-content:space-between"><span class="eyebrow">Commentary</span><span class="mono">${esc(demo.id)}</span></div><div class="now"><span class="who" data-who>—</span><span class="line" data-line>—</span></div><ol class="narration-list" data-list></ol></div><div class="panel stack"><span class="eyebrow">Seats</span><ul class="seats" data-seats></ul></div></aside></div>`;
+  node.innerHTML = `<div class="watch"><div class="table-main"><div class="table-bar"><div class="meta"><div class="stat"><span>Round</span><b data-round>—</b></div><div class="stat"><span>Pot</span><b data-pot>—</b></div><div class="stat"><span>To move</span><b data-turn>—</b></div></div><span class="badge ember">local bot demo</span></div><div class="board-wrap"><div class="board compact" data-board role="grid" aria-label="Accessible 2D bot match board"></div></div><div class="watch-controls"><button class="btn primary sm" type="button" data-toggle>Pause</button><button class="btn ghost sm" type="button" data-step>Step</button><button class="btn quiet sm" type="button" data-restart>Restart</button><div class="segmented" role="group" aria-label="Playback speed">${[1,2,4].map((s) => `<button type="button" data-speed="${s}" aria-pressed="${s === demo.speed}">${s}×</button>`).join('')}</div><span class="spacer"></span><span class="mono" data-count>0 / 0</span><div class="progress"><i data-progress style="width:0%"></i></div></div><div data-settle></div></div><aside class="rail"><div class="narration"><div class="row" style="justify-content:space-between"><span class="eyebrow">Commentary</span><span class="mono">${esc(demo.id)}</span></div><div class="now"><span class="who" data-who>—</span><span class="line" data-line>—</span></div><ol class="narration-list" data-list></ol></div><div class="panel stack"><span class="eyebrow">Seats</span><ul class="seats" data-seats></ul></div></aside></div>`;
   const boardEl = node.querySelector('[data-board]');
-  const boardWrap = node.querySelector('[data-board-wrap]');
-  const worldRoot = node.querySelector('[data-world-board]');
-  const worldControls = node.querySelector('[data-world-controls]');
-  const worldMode = node.querySelector('[data-board-mode]');
-  const worldInspector = node.querySelector('[data-world-inspector]');
-  const worldStatus = document.createElement('p');
-  worldStatus.className = 'world-status';
-  worldStatus.setAttribute('role', 'status');
-  worldStatus.setAttribute('aria-live', 'polite');
-  worldStatus.hidden = true;
-  worldRoot.closest('.world-stage').before(worldStatus);
   const seatsEl = node.querySelector('[data-seats]');
   const settleEl = node.querySelector('[data-settle]');
-  let worldBoard = null;
-  let viewAlive = true;
-
-  function showWebGLFallback() {
-    boardWrap.classList.add('webgl-context-lost');
-    worldControls.hidden = true;
-    worldStatus.textContent = 'The 3D view lost its graphics context. The accessible 2D board is shown while the browser attempts to restore 3D.';
-    worldStatus.hidden = false;
-  }
-
-  function showWebGLRestored() {
-    boardWrap.classList.remove('webgl-context-lost');
-    worldControls.hidden = false;
-    worldStatus.textContent = 'The 3D board has been restored.';
-    worldStatus.hidden = false;
-  }
 
   function paint() {
     const frame = demo.frames[demo.index];
@@ -95,7 +67,6 @@ function player(ctx) {
     node.querySelector('[data-progress]').style.width = `${Math.round(((demo.index + 1) / demo.frames.length) * 100)}%`;
     node.querySelector('[data-toggle]').textContent = demo.playing ? 'Pause' : 'Play';
     renderBoard(boardEl, { tiles, room: state, names: BOT_NAMES, dice: frame.dice, compact: true, rolling: frame.action === 'roll' });
-    worldBoard?.update(state, frame.dice);
     const playerIndex = demo.players.indexOf(frame.playerId);
     node.querySelector('[data-who]').textContent = playerIndex >= 0 ? `${seatName(playerIndex, BOT_NAMES)} ${ACTION_LABEL[frame.action] ?? 'moves'}` : 'table';
     node.querySelector('[data-line]').textContent = frame.narration;
@@ -123,25 +94,6 @@ function player(ctx) {
   node.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.dataset.orbitLeft !== undefined) {
-      worldBoard?.rotate(-1);
-      return;
-    }
-    if (button.dataset.orbitRight !== undefined) {
-      worldBoard?.rotate(1);
-      return;
-    }
-    if (button.dataset.cameraReset !== undefined) {
-      worldBoard?.resetCamera();
-      return;
-    }
-    if (button.dataset.boardMode !== undefined) {
-      const showLegacy = boardWrap.classList.toggle('show-legacy');
-      button.textContent = showLegacy ? '3D' : '2D';
-      button.setAttribute('aria-pressed', String(showLegacy));
-      button.title = showLegacy ? 'Switch to the 3D board' : 'Switch to the 2D board';
-      return;
-    }
     if (button.dataset.toggle !== undefined) {
       demo.playing = !demo.playing;
       if (demo.playing && demo.index === demo.frames.length - 1) { demo.index = 0; settleEl.replaceChildren(); delete settleEl.dataset.done; }
@@ -157,38 +109,6 @@ function player(ctx) {
     }
   });
   ctx.onCleanup(() => clearTimeout(timer));
-  ctx.onCleanup(() => {
-    viewAlive = false;
-    worldBoard?.dispose();
-  });
-  requestAnimationFrame(() => {
-    if (!viewAlive || !node.isConnected) return;
-    mountThreeBoard(worldRoot, tiles, {
-      onContextLost: showWebGLFallback,
-      onContextRestored: showWebGLRestored,
-      onSelect: (tile) => {
-        const detail = tile.kind === 'property'
-          ? `District ${tile.tier} · ${tile.price} to claim · ${tile.rent} rent`
-          : tile.kind === 'tax' ? `City levy · pay ${tile.amount}`
-            : tile.kind === 'jail' ? 'Hold · miss one turn'
-              : tile.kind === 'start' ? 'Start · the city begins here'
-                : 'Rest · a quiet tile';
-        worldInspector.textContent = `${tile.name} · ${detail}`;
-      },
-    }).then((visual) => {
-      if (!visual) return;
-      if (!viewAlive || !node.isConnected) {
-        visual.dispose();
-        return;
-      }
-      worldBoard = visual;
-      boardWrap.classList.add('has-world-3d');
-      worldControls.hidden = false;
-      if (worldBoard.contextLost) showWebGLFallback();
-      const frame = demo.frames[demo.index];
-      if (frame) worldBoard.update(frame.state, frame.dice);
-    });
-  });
   paint(); schedule();
   return node;
 }
