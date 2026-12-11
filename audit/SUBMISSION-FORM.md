@@ -1,7 +1,8 @@
-# Forge Fair — paste-ready submission form
+# Archived: Forge Fair — paste-ready submission form
 
+> **HISTORICAL DRAFT — DO NOT SUBMIT AS CURRENT PROJECT INFORMATION.** This form describes an earlier zkVerify/Groth16 and Azure build; its deployment, technical claims, and verification references are obsolete. The current product and verified limits are documented in the [root README](../README.md) and [app README](../app/README.md). No public two-human game has been verified.
 > Field-for-field copy for the Agent Games **Submissions → New submission** form.
-> Every value below is taken from the running build and was verified against the live deployment.
+> Values below are preserved from the November 2026 proposal and have not been re-verified against the current live deployment.
 > Deadline: **2026-11-21 22:00 UTC**.
 >
 > **Credentials stay with the account owner.** A session cookie or login token is full account access and must

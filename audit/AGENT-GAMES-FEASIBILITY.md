@@ -1,4 +1,6 @@
-# Feasibility: entering zkVerify Agent Games with this repository
+# Archived: Feasibility of entering zkVerify Agent Games with this repository
+
+> **Historical research snapshot — not current project guidance.** Written for the November 2026 event. The event analysis and technical recommendations below do not describe the current Forge Fair deployment. Use the [root README](../README.md) and [app README](../app/README.md) for current product facts.
 
 Research date: **2026-11-20 20:26 UTC** (13:26 America/Phoenix).
 Hard deadline for all entries: **2026-11-21 22:00 UTC** = **2026-11-21 15:00 America/Phoenix**.

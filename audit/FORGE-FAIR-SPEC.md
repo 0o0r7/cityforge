@@ -1,5 +1,7 @@
 # Forge Fair — minimum real product specification
 
+> **ARCHIVED HISTORICAL PLAN — NOT CURRENT PRODUCT DOCUMENTATION.** This proposal was written for the November 2026 zkVerify Agent Games build. The current live product uses Cloudflare Pages, a Worker, and SQLite-backed Durable Objects; its settlement checks do not use zkVerify or Groth16, and it is not hosted on Azure. Current documentation: [root README](../README.md) and [app README](../app/README.md). A public match between two human players has not been run or verified.
+
 > **Implementation status (2026-11-21).** §6's cross-match public ledger and hash chain are **not
 > implemented**. What exists is the per-settlement anchor: each match publishes its own `Finalized`
 > reference (job id + tx hash) on the settlement card, and the payout is held until that reference is

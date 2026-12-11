@@ -38,6 +38,13 @@ The live sample is [forge-fair.pages.dev](https://forge-fair.pages.dev/) with it
 - `src/engine/` contains deterministic rules and dice. Once settled, the room reveals the seed; the UI checks its SHA-256 commitment and compares logged dice with the deterministic sequence. Players still trust the service operator to run rooms honestly.
 - `#/watch` runs the bot demo locally in the browser using the same engine; it does not create a server room.
 
+## Verification status
+
+- The automated suite contains 24 tests, including room creation and joining coverage; `npm test` passes. `npm run build` also completes successfully.
+- One public Solo run reached round 13 and settlement. The browser checked all 24 recorded dice rolls against the published seed commitment.
+- The room integration tests cover creating and joining a room, but no public match between two human players has been run or verified. Do not treat integration coverage as a completed public multiplayer match.
+- The live build renders in 2D and does not load Three.js/WebGL. Three.js source remains in the repository but is not part of the live build.
+
 ## Cloudflare Free-tier guardrails and trade-offs
 
 The live sample uses static Pages assets, a Worker, and SQLite-backed Durable Objects. Cloudflare's documented Free quotas include 100,000 Worker requests per day; Durable Objects also have daily request and compute quotas, plus limits on SQLite reads, writes, and stored data. Reaching a Free quota causes requests/operations to fail until reset rather than automatically charging overage. The game can therefore be unavailable temporarily after a quota is exhausted.

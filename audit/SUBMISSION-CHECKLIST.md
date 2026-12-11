@@ -1,6 +1,8 @@
-# Submission checklist — Forge Fair / zkVerify Agent Games
+# Archived: Submission checklist — Forge Fair / zkVerify Agent Games
 
-Single source of truth for the submission. If a task is not on this list, it does not get built.
+> **HISTORICAL EVENT CHECKLIST — NOT A CURRENT BUILD CHECKLIST.** This file belongs to the earlier zkVerify Agent Games proposal and includes obsolete Azure, proof, and submission steps. It does not define the current product or its test status. See the [root README](../README.md) and [app README](../app/README.md) for current facts; no public two-human game has been verified.
+
+This was the single source of truth for the historical submission only; it is not the current product or build checklist.
 Deadline: **2026-11-21 22:00 UTC**. Judging: 23 Nov – 1 Dec. Winners: 5 Dec.
 
 ---
